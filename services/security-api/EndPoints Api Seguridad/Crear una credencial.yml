@@ -1,0 +1,26 @@
+info:
+  name: Crear una credencial
+  type: http
+
+http:
+  method: POST
+  url: http://127.0.0.1:3020/api/seguridad/credenciales
+  headers:
+    - name: x-internal-key
+      value: f9de23768875ed293242bf79e5fb077efa1a17f8a77bbd4f2d54e5d1dce04a7b
+  body:
+    type: json
+    data: |-
+      {
+        "administrationUserId":999999,
+        "usuario": "ensayo-Clase2",
+        "password": "Laboratorio123"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
