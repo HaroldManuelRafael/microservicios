@@ -1,7 +1,7 @@
 from decimal import Decimal
 import pytest
-from inventory_api.domain.errors import DomainError, OutOfStock
-from inventory_api.domain.models import MovementType, Product
+from domain.errors import DomainError, OutOfStock
+from domain.models import MovementType, Product
 
 def test_product_normalizes_and_initializes_stock():
     product = Product(id="p1", sku=" ab-1 ", name="Mouse ", price=Decimal("19.90"))

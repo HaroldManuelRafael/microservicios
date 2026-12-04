@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
-from inventory_api.domain.errors import DomainError, OutOfStock
+from domain.errors import DomainError, OutOfStock
 
 class MovementType(str, Enum):
     IN = "IN"
