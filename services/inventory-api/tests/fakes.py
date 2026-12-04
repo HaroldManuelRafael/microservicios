@@ -16,7 +16,7 @@ class FakeInventoryRepository:
         return list(self.products.values())
     
     def add_product(self, product):
-        self.products[self.products.id] = product
+        self.products[product.id] = product
         
     def save_product(self, product):
         self.products[product.id] = product
@@ -28,4 +28,4 @@ class FakeInventoryRepository:
         self.movements[movement.request_id] = movement
         
     def commit(self):
-        self.commit += 1
+        self.commits += 1

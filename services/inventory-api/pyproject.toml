@@ -23,7 +23,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src","test"]
+pythonpath = ["src","tests"]
 addopts = "-ra"
 
 [tool.ruf]
