@@ -1,11 +1,14 @@
 from decimal import Decimal
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+
 from domain.models import Movement, MovementType, Product
 from infrastructure.db import Base
 from infrastructure.repository import SqlAlchemyInventoryRepository
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
 from infrastructure import tables
+
 
 def test_repository_persists_product_and_movement():
     engine = create_engine("sqlite+pysqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
