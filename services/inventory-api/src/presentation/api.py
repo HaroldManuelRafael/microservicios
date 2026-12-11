@@ -1,21 +1,21 @@
 from collections.abc import Iterator
 
-from fastapi import Depends, FastAPI, HTTPException, status
-from inventory_api.application.use_cases import (
+from application.use_cases import (
     CreateProduct,
     ListProducts,
     RegisterMovement,
 )
-from inventory_api.domain.errors import (
+from domain.errors import (
     DomainError,
     DuplicateSku,
     IdempotencyConflict,
     NotFound,
     OutOfStock,
 )
-from inventory_api.infrastructure.db import make_engine, make_session_factory
-from inventory_api.infrastructure.repository import SqlAlchemyInventoryRepository
-from inventory_api.presentation.schemas import (
+from fastapi import Depends, FastAPI, HTTPException, status
+from infrastructure.db import make_engine, make_session_factory
+from infrastructure.repository import SqlAlchemyInventoryRepository
+from presentation.schemas import (
     MovementCreate,
     MovementOut,
     ProductCreate,
