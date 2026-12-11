@@ -1,0 +1,25 @@
+info:
+  name: Peticion de salida de productos
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:3030/api/inventario/movimientos
+  body:
+    type: json
+    data: |-
+      {
+        "product_id": "e452f944-0b08-4b6b-bb84-8e5f001101ca",
+        "kind": "OUT",
+        "quantity": 1,
+        "request_id": "op-2"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
