@@ -15,9 +15,10 @@
       "extensions": [
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
-        "ms-azuretools.vscode-docker"
+        "ms-azuretools.vscode-docker",
+        "DEVSENSE.phptools-vscode"
       ]
     }
   },
-  "postCreateCommand": "node --version && npm --version && docker --version && docker compose version && psql --version"
+  "postCreateCommand": "node --version && python3 --version && php --version && composer --version && docker compose version && psql --version"
 }

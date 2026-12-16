@@ -1,0 +1,6 @@
+En el phpunit.xml generado por Laravel, revisar el bloque <php>.
+Eliminar o sustituir DB_CONNECTION=sqlite y DB_DATABASE=:memory: si aparecen.
+Configurar DB_CONNECTION=pgsql, DB_HOST=host.docker.internal, DB_PORT=5443,
+DB_DATABASE=billing_service_test, DB_USERNAME=billing_service_test y DB_PASSWORD=billing_test123.
+Estos valores tambien se documentan en .env.testing.billing.
+Nunca ejecutar pruebas destructivas contra billing_service (puerto 5442).

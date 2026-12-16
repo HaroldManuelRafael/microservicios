@@ -88,9 +88,40 @@ services:
       test: ["CMD-SHELL", "pg_isready -U inventory_service_test -d inventory_service_test"]
       interval: 3s
       timeout: 3s
-      retries: 20      
+      retries: 20
+
+  billing-postgres:
+      image: postgres:17-alpine
+      environment:
+        POSTGRES_DB: billing_service
+        POSTGRES_USER: billing_service
+        POSTGRES_PASSWORD: billing123
+      ports:
+        - "5442:5432"
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U billing_service -d billing_service"]
+        interval: 3s
+        timeout: 3s
+        retries: 20
+      volumes:
+        - billing-data:/var/lib/postgresql/data
+
+  billing-postgres-test:
+      image: postgres:17-alpine
+      environment:
+        POSTGRES_DB: billing_service_test
+        POSTGRES_USER: billing_service_test
+        POSTGRES_PASSWORD: billing_test123
+      ports:
+        - "5443:5432"
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U billing_service_test -d billing_service_test"]
+        interval: 3s
+        timeout: 3s
+        retries: 20
 
 volumes:
   administration-data:
   security-data:
   inventory-data:
+  billing-data:
