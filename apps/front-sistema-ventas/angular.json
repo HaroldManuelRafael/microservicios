@@ -64,7 +64,8 @@
               "buildTarget": "sigma-frontend:build:production"
             },
             "development": {
-              "buildTarget": "sigma-frontend:build:development"
+              "buildTarget": "sigma-frontend:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"
