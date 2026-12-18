@@ -23,6 +23,7 @@ export class CreateCredentialUseCase {
     administrationUserId: number;
     usuario: string;
     password: string;
+    displayName?: string;
   }) {
     assertPassword(input.password);
     const username = input.usuario.trim().toLowerCase();
@@ -52,6 +53,16 @@ export class CreateCredentialUseCase {
       administrationUserId: input.administrationUserId,
       username,
       passwordHash: await this.passwords.hash(input.password),
+      ...(byId
+        ? {
+            displayName: input.displayName ?? byId.displayName,
+            role: byId.role,
+            cargo: byId.cargo,
+            modules: byId.modules,
+          }
+        : input.displayName
+          ? { displayName: input.displayName }
+          : {}),
     });
     const saved = await this.credentials.save(c);
     return {

@@ -9,6 +9,8 @@ import { DeleteCredentialUseCase } from "../application/auth/delete-credential.u
 import { credentialRouter } from "../presentation/http/credential.routes.js";
 import { internalOnly } from "../presentation/http/internal-only.js";
 import { errorHandler } from "../presentation/http/error-handler.js";
+import { authRouter } from "../presentation/http/auth.routes.js";
+import { LoginUseCase } from "../application/auth/login.use-case.js";
 import { env } from "./env.js";
 export function createApp(db: DataSource) {
   const app = express();
@@ -21,12 +23,11 @@ export function createApp(db: DataSource) {
   );
   app.use(
     "/api/seguridad",
-    credentialRouter(
-      new CreateCredentialUseCase(repo, hasher),
-      new ChangePasswordUseCase(repo, hasher),
-      new DeleteCredentialUseCase(repo),
-      internalOnly(env.INTERNAL_KEY),
-    ),
+    authRouter(new LoginUseCase(repo, hasher, env.JWT_SECRET, env.JWT_ISSUER, env.JWT_EXPIRES_IN as NonNullable<import("jsonwebtoken").SignOptions["expiresIn"]>)),
+  );
+  app.use(
+    "/api/seguridad",
+    credentialRouter(new CreateCredentialUseCase(repo, hasher), new ChangePasswordUseCase(repo, hasher), new DeleteCredentialUseCase(repo), internalOnly(env.INTERNAL_KEY)),
   );
   app.use(errorHandler);
   return app;

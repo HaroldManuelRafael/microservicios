@@ -63,6 +63,7 @@ const fallar = (req: HttpRequest<unknown>, status: number, message: string) =>
 // Rutas del Módulo 01 (Administración y Control de Acceso)
 const responderAdministracion = (req: HttpRequest<unknown>) => {
   const { method, url } = req;
+
   const db = administracionMockDb;
   const ruta = url.slice(url.indexOf('/administracion/') + '/administracion/'.length);
   const noExiste = (cosa: string) => fallar(req, 404, `${cosa} no existe.`);
@@ -143,6 +144,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (!environment.useMock) return next(req);
 
   const { method, url } = req;
+
+  // El login se valida contra Security API incluso si los demás módulos usan mocks.
+  if (url.endsWith('/seguridad/auth/login')) return next(req);
 
   // ---------- Autenticación ----------
   if (method === 'POST' && url.endsWith('/auth/login')) {

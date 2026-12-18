@@ -8,6 +8,10 @@ type Row = {
   username: string;
   password_hash: string;
   is_active: boolean;
+  display_name: string;
+  role: string;
+  cargo: string;
+  modules: string[];
 };
 
 const map = (r: Row) =>
@@ -16,6 +20,10 @@ const map = (r: Row) =>
     username: r.username,
     passwordHash: r.password_hash,
     isActive: r.is_active,
+    displayName: r.display_name,
+    role: r.role,
+    cargo: r.cargo,
+    modules: r.modules,
   });
 
 export class TypeOrmCredentialRepository implements CredentialRepository {
@@ -40,11 +48,12 @@ export class TypeOrmCredentialRepository implements CredentialRepository {
   async save(c: Credential) {
     const rows: Row[] = await this.db.query(
       `INSERT INTO sec_credentials
-        (administration_user_id,username,password_hash,is_active) VALUES ($1,$2,$3,$4)
+        (administration_user_id,username,password_hash,is_active,display_name,role,cargo,modules) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
         ON CONFLICT (administration_user_id) DO UPDATE SET
-        password_hash=EXCLUDED.password_hash, is_active=EXCLUDED.is_active
+        password_hash=EXCLUDED.password_hash, is_active=EXCLUDED.is_active,
+        display_name=EXCLUDED.display_name, role=EXCLUDED.role, cargo=EXCLUDED.cargo, modules=EXCLUDED.modules
         WHERE sec_credentials.username=EXCLUDED.username RETURNING *`,
-      [c.administrationUserId, c.username, c.passwordHash, c.isActive],
+      [c.administrationUserId, c.username, c.passwordHash, c.isActive, c.displayName, c.role, c.cargo, JSON.stringify(c.modules)],
     );
     if (!rows[0])
       throw new ApplicationError(
@@ -60,5 +69,10 @@ export class TypeOrmCredentialRepository implements CredentialRepository {
       "DELETE FROM sec_credentials WHERE administration_user_id=$1",
       [id],
     );
+  }
+
+  async count() {
+    const rows: { count: string }[] = await this.db.query("SELECT count(*)::text AS count FROM sec_credentials");
+    return Number(rows[0]?.count ?? 0);
   }
 }

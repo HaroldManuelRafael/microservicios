@@ -23,6 +23,10 @@ export class ChangePasswordUseCase {
         administrationUserId: id,
         username: c.username,
         passwordHash: await this.passwords.hash(password),
+        displayName: c.displayName,
+        role: c.role,
+        cargo: c.cargo,
+        modules: c.modules,
       }),
     );
   }

@@ -8,7 +8,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   if (error instanceof ZodError) {
-    res
+    return res
       .status(400)
       .json({ code: "VALIDATION_ERROR", message: "Datos inválidos" });
     return;

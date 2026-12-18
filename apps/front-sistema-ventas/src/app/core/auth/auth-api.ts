@@ -8,6 +8,6 @@ export class AuthApi {
   private readonly http = inject(HttpClient);
 
   login(body: LoginRequest) {
-    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, body);
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/seguridad/auth/login`, body);
   }
 }

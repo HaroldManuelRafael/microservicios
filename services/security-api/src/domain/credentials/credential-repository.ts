@@ -4,4 +4,5 @@ export interface CredentialRepository {
   findByUserId(id: number): Promise<Credential | null>;
   save(credential: Credential): Promise<Credential>;
   deleteByUserId(id: number): Promise<void>;
+  count(): Promise<number>;
 }

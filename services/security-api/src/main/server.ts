@@ -5,6 +5,7 @@ import { createApp } from "./app.js";
 const db = createDataSource(env.DATABASE_URL);
 try {
   await db.initialize();
+  await db.runMigrations();
   const server = createApp(db).listen(env.PORT, env.HOST, () =>
     console.log(`API escuchando en ${env.HOST}:${env.PORT}`),
   );

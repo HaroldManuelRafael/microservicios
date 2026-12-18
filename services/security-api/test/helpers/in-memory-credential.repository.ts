@@ -19,4 +19,7 @@ export class InMemoryCredentialRepository implements CredentialRepository {
   async deleteByUserId(id: number) {
     this.items.delete(id);
   }
+  async count() {
+    return this.items.size;
+  }
 }
