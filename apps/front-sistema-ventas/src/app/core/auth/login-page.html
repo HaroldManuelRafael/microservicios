@@ -1,0 +1,108 @@
+<main class="grid min-h-screen bg-gray-50 lg:grid-cols-[1.45fr_1fr]">
+  <!-- Imagen lateral (solo en pantallas grandes) -->
+  <section class="relative hidden lg:block">
+    <img
+      src="/images/login-bg.png"
+      alt="Punto de venta"
+      class="absolute inset-0 h-full w-full object-cover"
+    />
+  </section>
+
+  <!-- Formulario -->
+  <section class="flex items-center justify-center px-6 py-10">
+    <div class="w-full max-w-sm">
+      <img src="/images/logo-sigma.png" alt="SIGMA" class="mx-auto h-40 w-auto" />
+
+      <h1 class="mt-2 text-center text-2xl leading-snug text-slate-800">
+        Sistema de ventas y<br />Facturación Electrónica
+      </h1>
+
+      <form [formGroup]="form" (ngSubmit)="ingresar()" class="mt-8 space-y-5" novalidate>
+        @if (error()) {
+          <div
+            role="alert"
+            class="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {{ error() }}
+          </div>
+        }
+
+        <!-- Usuario -->
+        <div>
+          <label for="usuario" class="mb-1 block text-sm font-semibold text-slate-800">
+            Usuario:
+          </label>
+          <div class="relative">
+            <svg
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-400"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
+              />
+            </svg>
+            <input
+              id="usuario"
+              type="text"
+              formControlName="usuario"
+              autocomplete="username"
+              placeholder="Ingrese su usuario"
+              class="w-full rounded-md border border-blue-900 bg-white py-2.5 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/30"
+            />
+          </div>
+          @if (form.controls.usuario.touched && form.controls.usuario.hasError('required')) {
+            <p class="mt-1 text-xs text-red-600">Ingrese su usuario.</p>
+          }
+        </div>
+
+        <!-- Contraseña -->
+        <div>
+          <label for="password" class="mb-1 block text-sm font-semibold text-slate-800">
+            Contraseña:
+          </label>
+          <div class="relative">
+            <svg
+              class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-sky-400"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+              />
+            </svg>
+            <input
+              id="password"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Ingrese la contraseña"
+              class="w-full rounded-md border border-blue-900 bg-white py-2.5 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/30"
+            />
+          </div>
+          @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+            <p class="mt-1 text-xs text-red-600">Ingrese su contraseña.</p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="cargando()"
+          class="w-full rounded-md bg-[#F26A21] py-2.5 text-sm font-medium text-white transition hover:bg-[#d95a15] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {{ cargando() ? 'Validando...' : 'Ingresar' }}
+        </button>
+      </form>
+    </div>
+  </section>
+</main>

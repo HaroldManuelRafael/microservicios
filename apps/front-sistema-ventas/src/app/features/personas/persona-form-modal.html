@@ -1,0 +1,200 @@
+<app-modal titulo="Registrar Nueva Persona en Registro Central" (cerrar)="cerrar.emit()">
+  <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-5 space-y-4" novalidate>
+    @if (error()) {
+      <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ error() }}
+      </div>
+    }
+
+    <!-- Tipo de persona y tipo de documento -->
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="tipo" class="etiqueta">Tipo de Persona</label>
+        <select id="tipo" formControlName="tipo" class="campo">
+          <option value="NATURAL">Natural</option>
+          <option value="JURIDICA">Jurídica</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="tipoDocumento" class="etiqueta">Tipo Documento</label>
+        <select id="tipoDocumento" formControlName="tipoDocumento" class="campo">
+          @for (d of documentosDisponibles(); track d) {
+            <option [value]="d">{{ documentos[d].etiqueta }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Número de documento -->
+    <div>
+      <label for="documento" class="etiqueta">Número de Documento</label>
+      <input
+        id="documento"
+        type="text"
+        formControlName="documento"
+        autocomplete="off"
+        [attr.maxlength]="docActual().maxlength"
+        [attr.inputmode]="tipoDocumento() === 'CE' ? 'text' : 'numeric'"
+        [placeholder]="'Ej: ' + docActual().ejemplo"
+        class="campo font-mono"
+        [class.border-rose-400]="invalido('documento')"
+      />
+      @if (invalido('documento')) {
+        <p class="mt-1 text-xs text-rose-600">
+          @if (form.controls.documento.hasError('required')) {
+            Ingrese el número de documento.
+          } @else {
+            {{ docActual().error }}
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Persona natural: nombres y apellidos -->
+    @if (tipo() === 'NATURAL') {
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label for="nombres" class="etiqueta">Nombres</label>
+          <input
+            id="nombres"
+            type="text"
+            formControlName="nombres"
+            autocomplete="off"
+            placeholder="Juan Carlos"
+            class="campo"
+            [class.border-rose-400]="invalido('nombres')"
+          />
+          @if (invalido('nombres')) {
+            <p class="mt-1 text-xs text-rose-600">Ingrese los nombres.</p>
+          }
+        </div>
+
+        <div>
+          <label for="apellidoPaterno" class="etiqueta">Apellido Paterno</label>
+          <input
+            id="apellidoPaterno"
+            type="text"
+            formControlName="apellidoPaterno"
+            autocomplete="off"
+            placeholder="Pérez"
+            class="campo"
+            [class.border-rose-400]="invalido('apellidoPaterno')"
+          />
+          @if (invalido('apellidoPaterno')) {
+            <p class="mt-1 text-xs text-rose-600">Ingrese el apellido paterno.</p>
+          }
+        </div>
+
+        <div>
+          <label for="apellidoMaterno" class="etiqueta">Apellido Materno</label>
+          <input
+            id="apellidoMaterno"
+            type="text"
+            formControlName="apellidoMaterno"
+            autocomplete="off"
+            placeholder="Gómez"
+            class="campo"
+            [class.border-rose-400]="invalido('apellidoMaterno')"
+          />
+          @if (invalido('apellidoMaterno')) {
+            <p class="mt-1 text-xs text-rose-600">Ingrese el apellido materno.</p>
+          }
+        </div>
+      </div>
+    } @else {
+      <!-- Persona jurídica: razón social -->
+      <div>
+        <label for="razonSocial" class="etiqueta">Razón Social</label>
+        <input
+          id="razonSocial"
+          type="text"
+          formControlName="razonSocial"
+          autocomplete="off"
+          placeholder="Razón social de la empresa"
+          class="campo"
+          [class.border-rose-400]="invalido('razonSocial')"
+        />
+        @if (invalido('razonSocial')) {
+          <p class="mt-1 text-xs text-rose-600">Ingrese la razón social (mínimo 3 caracteres).</p>
+        }
+      </div>
+    }
+
+    <!-- Contacto -->
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="email" class="etiqueta">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="off"
+          placeholder="correo@ejemplo.com"
+          class="campo"
+          [class.border-rose-400]="invalido('email')"
+        />
+        @if (invalido('email')) {
+          <p class="mt-1 text-xs text-rose-600">Ingrese un correo válido.</p>
+        }
+      </div>
+
+      <div>
+        <label for="telefono" class="etiqueta">Teléfono</label>
+        <input
+          id="telefono"
+          type="tel"
+          formControlName="telefono"
+          autocomplete="off"
+          placeholder="987654321"
+          class="campo"
+          [class.border-rose-400]="invalido('telefono')"
+        />
+        @if (invalido('telefono')) {
+          <p class="mt-1 text-xs text-rose-600">Use entre 7 y 15 dígitos (se permiten guiones).</p>
+        }
+      </div>
+    </div>
+
+    <!-- Rol inicial (opciones del catálogo de roles) -->
+    <fieldset>
+      <legend class="etiqueta">Rol Inicial</legend>
+      <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+        @for (r of rolesStore.activos(); track r.codigo) {
+          <label class="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              [checked]="seleccion().includes(r.codigo)"
+              (change)="alternarRol(r.codigo)"
+              class="h-4 w-4 rounded border-slate-300 accent-teal-600"
+            />
+            {{ r.nombre }}
+          </label>
+        } @empty {
+          <p class="text-xs text-slate-400">Cargando roles...</p>
+        }
+      </div>
+      @if (sinRol()) {
+        <p class="mt-1 text-xs text-rose-600">Seleccione al menos un rol.</p>
+      }
+    </fieldset>
+
+    <!-- Acciones -->
+    <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+      <button
+        type="button"
+        (click)="cerrar.emit()"
+        class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        [disabled]="guardando()"
+        class="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ guardando() ? 'Guardando...' : 'Guardar Persona' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

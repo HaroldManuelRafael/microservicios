@@ -1,0 +1,172 @@
+<div class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-slate-500">Defina la estructura jerárquica de Módulos y Menús del sistema.</p>
+    <button
+      type="button"
+      (click)="abrirNuevoModulo()"
+      class="flex items-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+    >
+      <app-icono [d]="iconos.mas" [grosor]="2" class="h-4 w-4" />
+      Nuevo Módulo
+    </button>
+  </div>
+
+  @if (store.cargando()) {
+    <p class="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">
+      Cargando módulos...
+    </p>
+  } @else if (store.error()) {
+    <div class="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-100">
+      <p class="text-sm text-rose-600">No se pudo cargar el catálogo.</p>
+      <button type="button" (click)="store.cargar(true)" class="mt-4 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="grid items-start gap-6 xl:grid-cols-2">
+      @for (m of store.modulos(); track m.id) {
+        <article class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+          <header class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <app-icono [d]="iconos.cubo" class="h-6 w-6" />
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">{{ m.nombre }}</h3>
+                <p class="text-sm text-slate-400">{{ m.descripcion }}</p>
+              </div>
+            </div>
+            <div class="flex shrink-0 gap-3 text-slate-400">
+              <button type="button" (click)="abrirEditarModulo(m)" aria-label="Editar módulo" title="Editar" class="transition hover:text-amber-600">
+                <app-icono [d]="iconos.editar" class="h-5 w-5" />
+              </button>
+              <button type="button" (click)="pedirEliminarModulo(m)" aria-label="Eliminar módulo" title="Eliminar" class="transition hover:text-rose-600">
+                <app-icono [d]="iconos.papelera" class="h-5 w-5" />
+              </button>
+            </div>
+          </header>
+
+          <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
+            <p class="text-[11px] font-semibold tracking-wider text-slate-400">MENÚS DE ESTE MÓDULO</p>
+            <button type="button" (click)="abrirNuevoMenu(m)" class="text-xs font-bold text-amber-600 transition hover:text-amber-700">
+              + Agregar Menú
+            </button>
+          </div>
+
+          <ul class="mt-3 space-y-2">
+            @for (menu of m.menus; track menu.id) {
+              <li class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
+                <span class="flex items-center gap-2 text-sm text-slate-700">
+                  <app-icono [d]="iconos.carpeta" class="h-4 w-4 text-slate-400" />
+                  <span class="font-medium">{{ menu.nombre }}</span>
+                  <span class="text-xs text-slate-400">({{ menu.ruta }})</span>
+                </span>
+                <button type="button" (click)="pedirEliminarMenu(m, menu.id, menu.nombre)" aria-label="Quitar menú" title="Quitar" class="text-slate-400 transition hover:text-rose-600">
+                  <app-icono [d]="iconos.cerrar" [grosor]="2" class="h-4 w-4" />
+                </button>
+              </li>
+            } @empty {
+              <li class="rounded-lg border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">
+                Este módulo aún no tiene menús.
+              </li>
+            }
+          </ul>
+        </article>
+      } @empty {
+        <p class="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-100 xl:col-span-2">
+          Aún no hay módulos. Cree el primero con "Nuevo Módulo".
+        </p>
+      }
+    </div>
+  }
+</div>
+
+<!-- Modal: módulo -->
+@if (modalModulo()) {
+  <app-modal [titulo]="moduloEditando() ? 'Editar Módulo' : 'Agregar Módulo'" (cerrar)="modalModulo.set(false)">
+    <form [formGroup]="formModulo" (ngSubmit)="guardarModulo()" class="mt-5 space-y-4" novalidate>
+      @if (error()) {
+        <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+      }
+
+      <div>
+        <label for="mod-nombre" class="etiqueta">Nombre del módulo</label>
+        <input id="mod-nombre" type="text" formControlName="nombre" autocomplete="off" class="campo" [class.border-rose-400]="invalidoModulo('nombre')" />
+        @if (invalidoModulo('nombre')) {
+          <p class="mt-1 text-xs text-rose-600">Ingrese el nombre (mínimo 3 caracteres).</p>
+        }
+      </div>
+
+      <div>
+        <label for="mod-icono" class="etiqueta">Icono (ej: fa-shield-halved)</label>
+        <input id="mod-icono" type="text" formControlName="icono" autocomplete="off" placeholder="fa-cubes" class="campo" />
+      </div>
+
+      <div>
+        <label for="mod-desc" class="etiqueta">Descripción</label>
+        <textarea id="mod-desc" formControlName="descripcion" rows="3" class="campo"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="modalModulo.set(false)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+        <button type="submit" [disabled]="guardando()" class="rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- Modal: menú -->
+@if (menuDeModulo(); as modulo) {
+  <app-modal titulo="Agregar Menú" (cerrar)="menuDeModulo.set(null)">
+    <form [formGroup]="formMenu" (ngSubmit)="guardarMenu()" class="mt-5 space-y-4" novalidate>
+      <p class="text-xs text-slate-400">Módulo: <span class="font-semibold text-slate-600">{{ modulo.nombre }}</span></p>
+
+      @if (error()) {
+        <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</div>
+      }
+
+      <div>
+        <label for="menu-nombre" class="etiqueta">Nombre del menú</label>
+        <input id="menu-nombre" type="text" formControlName="nombre" autocomplete="off" placeholder="Reportes Financieros" class="campo" [class.border-rose-400]="invalidoMenu('nombre')" />
+        @if (invalidoMenu('nombre')) {
+          <p class="mt-1 text-xs text-rose-600">Ingrese el nombre (mínimo 3 caracteres).</p>
+        }
+      </div>
+
+      <div>
+        <label for="menu-ruta" class="etiqueta">Ruta</label>
+        <input id="menu-ruta" type="text" formControlName="ruta" autocomplete="off" placeholder="/finanzas/reportes" class="campo font-mono" [class.border-rose-400]="invalidoMenu('ruta')" />
+        @if (invalidoMenu('ruta')) {
+          <p class="mt-1 text-xs text-rose-600">La ruta debe empezar con "/" (letras, números, guiones).</p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="menuDeModulo.set(null)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+        <button type="submit" [disabled]="guardando()" class="rounded-lg bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- Modal: confirmación -->
+@if (confirmacion(); as c) {
+  <app-modal [titulo]="c.titulo" (cerrar)="confirmacion.set(null)">
+    <div class="mt-4 space-y-4">
+      <p class="text-sm text-slate-600">{{ c.mensaje }}</p>
+      @if (error()) {
+        <p role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ error() }}</p>
+      }
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="confirmacion.set(null)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+        <button type="button" (click)="confirmar()" [disabled]="guardando()" class="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ guardando() ? 'Eliminando...' : 'Eliminar' }}
+        </button>
+      </div>
+    </div>
+  </app-modal>
+}

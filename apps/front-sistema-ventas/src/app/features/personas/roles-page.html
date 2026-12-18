@@ -1,0 +1,176 @@
+<div class="space-y-6">
+  @if (aviso()) {
+    <div role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ aviso() }}</div>
+  }
+
+  <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+    <div class="flex flex-wrap items-start justify-between gap-4 px-6 py-5">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">Catálogo de Roles de Persona</h2>
+        <p class="mt-1 text-sm text-slate-400">
+          Estos roles aparecen como opciones al registrar una persona y al editar sus roles.
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="abrirNuevo()"
+        class="flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700"
+      >
+        <app-icono [d]="iconos.mas" [grosor]="2" class="h-4 w-4" />
+        Nuevo Rol
+      </button>
+    </div>
+
+    @if (store.cargando()) {
+      <p class="border-t border-slate-100 p-8 text-center text-sm text-slate-500">Cargando roles...</p>
+    } @else if (store.error()) {
+      <div class="border-t border-slate-100 p-8 text-center">
+        <p class="text-sm text-rose-600">No se pudo cargar el catálogo de roles.</p>
+        <button type="button" (click)="store.cargar(true)" class="mt-3 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Reintentar</button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-[11px] font-semibold tracking-wider text-slate-400">
+            <tr>
+              <th class="px-6 py-3">ROL</th>
+              <th class="px-6 py-3">DESCRIPCIÓN</th>
+              <th class="px-6 py-3 text-center">PERSONAS</th>
+              <th class="px-6 py-3">TIPO</th>
+              <th class="px-6 py-3">ESTADO</th>
+              <th class="px-6 py-3 text-right">ACCIONES</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (r of store.roles(); track r.id) {
+              <tr>
+                <td class="px-6 py-4">
+                  <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ ui(r) }}">{{ r.nombre }}</span>
+                  <p class="mt-1 font-mono text-[11px] text-slate-400">{{ r.codigo }}</p>
+                </td>
+                <td class="px-6 py-4 text-slate-600">{{ r.descripcion || '—' }}</td>
+                <td class="px-6 py-4 text-center font-semibold text-slate-700">{{ conteo().get(r.codigo) ?? 0 }}</td>
+                <td class="px-6 py-4 text-xs text-slate-500">{{ r.sistema ? 'Sistema' : 'Personalizado' }}</td>
+                <td class="px-6 py-4">
+                  <span
+                    class="rounded-full px-3 py-1 text-xs font-semibold {{ r.estado === 'ACTIVO' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}"
+                  >{{ r.estado === 'ACTIVO' ? 'Activo' : 'Inactivo' }}</span>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="flex justify-end gap-2">
+                    <button type="button" (click)="abrirEditar(r)" aria-label="Editar rol" class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-teal-600">
+                      <app-icono [d]="iconos.editar" class="h-4 w-4" />
+                    </button>
+                    @if (!r.sistema) {
+                      <button type="button" (click)="pedirEliminar(r)" aria-label="Eliminar rol" class="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600">
+                        <app-icono [d]="iconos.papelera" class="h-4 w-4" />
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-500">No hay roles registrados.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Crear / editar -->
+@if (modalAbierto()) {
+  <app-modal [titulo]="editando() ? 'Editar Rol' : 'Nuevo Rol'" (cerrar)="modalAbierto.set(false)">
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-4 space-y-4" novalidate>
+      @if (errorForm()) {
+        <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ errorForm() }}</div>
+      }
+
+      <div>
+        <label for="rol-nombre" class="etiqueta">Nombre</label>
+        <input id="rol-nombre" type="text" formControlName="nombre" autocomplete="off" placeholder="Ej. Distribuidor" class="campo" [class.border-rose-400]="invalido('nombre')" />
+        @if (invalido('nombre')) {
+          <p class="mt-1 text-xs text-rose-600">Ingrese un nombre (máximo 40 caracteres).</p>
+        }
+      </div>
+
+      <div>
+        <label for="rol-codigo" class="etiqueta">Código</label>
+        <input id="rol-codigo" type="text" formControlName="codigo" autocomplete="off" placeholder="DISTRIBUIDOR" class="campo font-mono uppercase disabled:bg-slate-100 disabled:text-slate-500" [class.border-rose-400]="invalido('codigo')" />
+        @if (invalido('codigo')) {
+          <p class="mt-1 text-xs text-rose-600">2 a 20 caracteres: letras mayúsculas, números o guion bajo.</p>
+        } @else if (editando()) {
+          <p class="mt-1 text-xs text-slate-400">El código no se puede cambiar porque las personas lo usan.</p>
+        }
+      </div>
+
+      <div>
+        <label for="rol-desc" class="etiqueta">Descripción (opcional)</label>
+        <input id="rol-desc" type="text" formControlName="descripcion" autocomplete="off" class="campo" [class.border-rose-400]="invalido('descripcion')" />
+        @if (invalido('descripcion')) {
+          <p class="mt-1 text-xs text-rose-600">Máximo 120 caracteres.</p>
+        }
+      </div>
+
+      <fieldset>
+        <legend class="etiqueta">Color</legend>
+        <div class="mt-1 flex flex-wrap gap-2">
+          @for (c of colores; track c.valor) {
+            <button
+              type="button"
+              (click)="colorElegido.set(c.valor)"
+              [attr.aria-pressed]="colorElegido() === c.valor"
+              class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-slate-700 transition {{ colorElegido() === c.valor ? 'border-teal-500 bg-teal-50' : 'border-slate-200 hover:bg-slate-50' }}"
+            >
+              <span class="h-3 w-3 rounded-full {{ c.punto }}"></span>
+              {{ c.texto }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="rol-estado" class="etiqueta">Estado</label>
+        <select id="rol-estado" formControlName="estado" class="campo disabled:bg-slate-100">
+          <option value="ACTIVO">Activo</option>
+          <option value="INACTIVO">Inactivo</option>
+        </select>
+        @if (editando()?.sistema) {
+          <p class="mt-1 text-xs text-slate-400">Los roles de sistema no se pueden desactivar.</p>
+        } @else {
+          <p class="mt-1 text-xs text-slate-400">Un rol inactivo ya no se ofrece al registrar personas.</p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="modalAbierto.set(false)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-200">Cancelar</button>
+        <button type="submit" [disabled]="guardando()" class="rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60">
+          {{ guardando() ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- Confirmar eliminación -->
+@if (porEliminar(); as r) {
+  <app-modal titulo="Eliminar Rol" (cerrar)="porEliminar.set(null)">
+    <div class="mt-4 space-y-4">
+      <p class="text-sm text-slate-600">
+        ¿Eliminar el rol <strong>{{ r.nombre }}</strong>? Esta acción no se puede deshacer.
+      </p>
+      @if (errorEliminar()) {
+        <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ errorEliminar() }}</div>
+      }
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="porEliminar.set(null)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-200">Cancelar</button>
+        <button type="button" (click)="confirmarEliminar()" [disabled]="eliminando()" class="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
+          {{ eliminando() ? 'Eliminando...' : 'Eliminar' }}
+        </button>
+      </div>
+    </div>
+  </app-modal>
+}

@@ -1,0 +1,287 @@
+<div class="space-y-5">
+  <!-- Barra superior: búsqueda + alta -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <label class="flex w-full max-w-lg items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm focus-within:ring-2 focus-within:ring-blue-500/30">
+      <app-icono [d]="iconos.lupa" class="h-4 w-4" />
+      <input
+        type="search"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        placeholder="Buscar por nombre, DNI, correo o usuario..."
+        aria-label="Buscar usuario"
+        class="w-full bg-transparent text-slate-700 outline-none placeholder:text-slate-400"
+      />
+    </label>
+
+    <button
+      type="button"
+      (click)="abrirNuevo()"
+      class="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+    >
+      <app-icono [d]="iconos.usuarioMas" class="h-4 w-4" />
+      Habilitar Usuario
+    </button>
+  </div>
+
+  <!-- Tabla -->
+  <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+    @if (store.cargando()) {
+      <p class="p-10 text-center text-sm text-slate-500">Cargando usuarios...</p>
+    } @else if (store.error()) {
+      <div class="p-10 text-center">
+        <p class="text-sm text-rose-600">No se pudo cargar la lista de usuarios.</p>
+        <button type="button" (click)="store.cargar(true)" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-[11px] font-semibold tracking-wider text-slate-400">
+            <tr class="border-b border-slate-100">
+              <th class="px-6 py-4">USUARIO</th>
+              <th class="px-6 py-4">DOCUMENTO</th>
+              <th class="px-6 py-4">USUARIO DE ACCESO</th>
+              <th class="px-6 py-4">ROLES (MÓDULO 6)</th>
+              <th class="px-6 py-4">ESTADO</th>
+              <th class="px-6 py-4">HABILITADO</th>
+              <th class="px-6 py-4 text-right">ACCIONES</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (u of filtrados(); track u.id) {
+              <tr>
+                <td class="px-6 py-4">
+                  <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">
+                      {{ inicial(u.nombre) }}
+                    </span>
+                    <div>
+                      <p class="font-semibold text-slate-900">{{ u.nombre }}</p>
+                      <p class="text-xs text-slate-400">{{ u.email }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 font-mono text-xs font-semibold text-slate-700">{{ u.tipoDocumento }}: {{ u.documento }}</td>
+                <td class="px-6 py-4 font-mono text-xs text-slate-700">{{ u.username }}</td>
+                <td class="px-6 py-4">
+                  <div class="flex flex-wrap gap-1.5">
+                    @for (r of u.roles; track r) {
+                      <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ rolUi(r).clases }}">{{ rolUi(r).texto }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <span class="rounded-full px-3 py-1 text-xs font-semibold {{ estadoUi[u.estado].clases }}">{{ estadoUi[u.estado].texto }}</span>
+                </td>
+                <td class="px-6 py-4 text-slate-400">{{ u.fechaRegistro }}</td>
+                <td class="px-6 py-4">
+                  <div class="flex justify-end gap-3 text-slate-400">
+                    <button type="button" (click)="abrirEditar(u)" aria-label="Editar acceso" title="Editar acceso" class="transition hover:text-blue-600">
+                      <app-icono [d]="iconos.editar" class="h-5 w-5" />
+                    </button>
+                    <button type="button" (click)="pedirEliminar(u)" aria-label="Revocar acceso" title="Revocar acceso" class="transition hover:text-rose-600">
+                      <app-icono [d]="iconos.papelera" class="h-5 w-5" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="px-6 py-10 text-center text-sm text-slate-500">
+                  @if (busqueda()) {
+                    No se encontraron usuarios para "{{ busqueda() }}".
+                  } @else {
+                    Aún no hay usuarios con acceso. Use "Habilitar Usuario" para buscar a una persona por su documento.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Modal: habilitar acceso / editar -->
+@if (modo(); as m) {
+  <app-modal [titulo]="m === 'nuevo' ? 'Habilitar Usuario del Sistema' : 'Editar Acceso de Usuario'" (cerrar)="cerrar()">
+    <div class="mt-5 space-y-4">
+      <!-- Paso 1: buscar a la persona (solo al habilitar) -->
+      @if (m === 'nuevo') {
+        <div>
+          <label for="documento" class="etiqueta">Documento de la persona (DNI / CE / RUC)</label>
+          <div class="flex gap-2">
+            <input
+              id="documento"
+              type="text"
+              [formControl]="documento"
+              (keydown.enter)="$event.preventDefault(); buscar()"
+              maxlength="12"
+              autocomplete="off"
+              placeholder="Ej: 10987654"
+              class="campo font-mono"
+              [class.border-rose-400]="documento.invalid && documento.touched"
+            />
+            <button
+              type="button"
+              (click)="buscar()"
+              [disabled]="buscando()"
+              class="flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <app-icono [d]="iconos.lupa" [grosor]="2" class="h-4 w-4" />
+              {{ buscando() ? 'Buscando...' : 'Buscar' }}
+            </button>
+          </div>
+          @if (documento.invalid && documento.touched) {
+            <p class="mt-1 text-xs text-rose-600">Ingrese un documento válido (8 a 12 caracteres, solo letras y números).</p>
+          }
+          @if (errorBusqueda()) {
+            <p role="alert" class="mt-2 text-xs text-rose-600">{{ errorBusqueda() }}</p>
+          }
+        </div>
+
+        <!-- La persona no existe -->
+        @if (persona() === null) {
+          <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">La persona no está en el Registro Central.</p>
+            <p class="mt-1">Primero debe registrarla en el Módulo 6 con el rol "Usuario Sistema".</p>
+            <a routerLink="/personas/registro-central" class="mt-2 inline-block text-xs font-bold text-amber-700 underline">
+              Ir al Módulo 6 → Registro Central
+            </a>
+          </div>
+        }
+      }
+
+      <!-- Datos de la persona (siempre de solo lectura) -->
+      @if (editando(); as u) {
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+          <p class="font-semibold text-slate-900">{{ u.nombre }}</p>
+          <p class="text-xs text-slate-500">{{ u.tipoDocumento }}: {{ u.documento }} · {{ u.email }}</p>
+        </div>
+      } @else if (persona(); as p) {
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+          <p class="font-semibold text-slate-900">{{ p.nombre }}</p>
+          <p class="text-xs text-slate-500">{{ p.tipoDocumento }}: {{ p.documento }} · {{ p.email }}</p>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            @for (r of p.roles; track r) {
+              <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ rolUi(r).clases }}">{{ rolUi(r).texto }}</span>
+            }
+          </div>
+        </div>
+
+        @if (cuentaExistente()) {
+          <p class="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+            Esta persona ya tiene un acceso habilitado (usuario <strong>{{ cuentaExistente()!.username }}</strong>).
+            Puede editarlo desde la lista.
+          </p>
+        } @else if (!habilitable()) {
+          <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-semibold">No está habilitada como Usuario del Sistema.</p>
+            <p class="mt-1">El rol "Usuario Sistema" se asigna en el Módulo 6 (botón "Roles" de la persona).</p>
+            <a routerLink="/personas/registro-central" [queryParams]="{ q: p.documento }" class="mt-2 inline-block text-xs font-bold text-amber-700 underline">
+              Ir al Módulo 6 → Registro Central
+            </a>
+          </div>
+        }
+      }
+
+      <!-- Paso 2: credenciales (al editar, o cuando la persona puede habilitarse) -->
+      @if (m === 'editar' || habilitable()) {
+        <form [formGroup]="form" (ngSubmit)="guardar()" class="space-y-4 border-t border-slate-100 pt-4" novalidate>
+          @if (errorModal()) {
+            <div role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ errorModal() }}</div>
+          }
+
+          <div>
+            <label for="username" class="etiqueta">Nombre de usuario</label>
+            <input
+              id="username"
+              type="text"
+              formControlName="username"
+              autocomplete="off"
+              class="campo font-mono"
+              [class.border-rose-400]="invalido('username')"
+            />
+            @if (invalido('username')) {
+              <p class="mt-1 text-xs text-rose-600">Use de 4 a 30 caracteres: minúsculas, números, punto, guion o guion bajo.</p>
+            }
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="password" class="etiqueta">{{ m === 'nuevo' ? 'Contraseña' : 'Nueva contraseña (opcional)' }}</label>
+              <input
+                id="password"
+                type="password"
+                formControlName="password"
+                autocomplete="new-password"
+                class="campo"
+                [class.border-rose-400]="invalido('password')"
+              />
+              @if (invalido('password')) {
+                <p class="mt-1 text-xs text-rose-600">Mínimo 8 caracteres.</p>
+              }
+            </div>
+
+            <div>
+              <label for="confirmar" class="etiqueta">Confirmar contraseña</label>
+              <input
+                id="confirmar"
+                type="password"
+                formControlName="confirmar"
+                autocomplete="new-password"
+                class="campo"
+                [class.border-rose-400]="noCoinciden"
+              />
+              @if (noCoinciden) {
+                <p class="mt-1 text-xs text-rose-600">Las contraseñas no coinciden.</p>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label for="estado" class="etiqueta">Estado</label>
+            <select id="estado" formControlName="estado" class="campo">
+              <option value="ACTIVO">Activo</option>
+              <option value="INACTIVO">Inactivo</option>
+            </select>
+          </div>
+
+          <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+            <button type="button" (click)="cerrar()" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+            <button type="submit" [disabled]="guardando()" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+              {{ guardando() ? 'Guardando...' : m === 'nuevo' ? 'Habilitar Acceso' : 'Guardar Cambios' }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="flex justify-end border-t border-slate-100 pt-4">
+          <button type="button" (click)="cerrar()" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cerrar</button>
+        </div>
+      }
+    </div>
+  </app-modal>
+}
+
+<!-- Modal: confirmar revocación -->
+@if (porEliminar(); as u) {
+  <app-modal titulo="Revocar Acceso" (cerrar)="porEliminar.set(null)">
+    <div class="mt-4 space-y-4">
+      <p class="text-sm text-slate-600">
+        ¿Revocar el acceso de <strong>{{ u.nombre }}</strong>? Se eliminarán su usuario y sus permisos
+        asignados. La persona seguirá registrada en el Módulo 6.
+      </p>
+      @if (errorEliminar()) {
+        <p role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ errorEliminar() }}</p>
+      }
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="porEliminar.set(null)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+        <button type="button" (click)="confirmarEliminar()" [disabled]="eliminando()" class="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ eliminando() ? 'Revocando...' : 'Revocar acceso' }}
+        </button>
+      </div>
+    </div>
+  </app-modal>
+}

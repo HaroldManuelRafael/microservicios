@@ -1,0 +1,192 @@
+<div class="space-y-6">
+  <!-- Aviso de vigencia -->
+  <div class="flex items-start gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5">
+    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+      <app-icono [d]="iconos.reloj" [grosor]="2" class="h-6 w-6" />
+    </span>
+    <div>
+      <p class="text-sm font-bold text-amber-900">Restricción de Vigencia Temporal (Fecha Inicio - Fecha Fin)</p>
+      <p class="mt-1 text-sm text-amber-800">
+        Los permisos asignados solo estarán habilitados durante el rango de fechas especificado. El
+        sistema revoca o activa automáticamente la validez según el calendario.
+      </p>
+    </div>
+  </div>
+
+  @if (store.cargando()) {
+    <p class="rounded-2xl bg-white p-10 text-center text-sm text-slate-500 shadow-sm ring-1 ring-slate-100">
+      Cargando permisos...
+    </p>
+  } @else if (store.error()) {
+    <div class="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-100">
+      <p class="text-sm text-rose-600">No se pudo cargar la información de permisos.</p>
+      <button type="button" (click)="store.cargar(true)" class="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,26rem)_1fr]">
+      <!-- Formulario -->
+      <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+        <h3 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+          <app-icono [d]="iconos.usuarioCirculo" class="h-5 w-5 text-violet-600" />
+          Asignar Permiso
+        </h3>
+
+        <form [formGroup]="form" (ngSubmit)="guardar()" class="mt-5 space-y-4" novalidate>
+          @if (aviso()) {
+            <p role="status" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">{{ aviso() }}</p>
+          }
+          @if (error()) {
+            <p role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{{ error() }}</p>
+          }
+
+          <div>
+            <label for="usuarioId" class="etiqueta">Seleccionar usuario</label>
+            <select id="usuarioId" formControlName="usuarioId" class="campo">
+              @for (u of usuariosActivos(); track u.id) {
+                <option [ngValue]="u.id">{{ u.nombre }} ({{ u.username }})</option>
+              } @empty {
+                <option [ngValue]="0">No hay usuarios activos</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label for="menuId" class="etiqueta">Seleccionar menú</label>
+            <select id="menuId" formControlName="menuId" class="campo">
+              @for (m of modulosConMenus(); track m.id) {
+                <optgroup [label]="m.nombre">
+                  @for (menu of m.menus; track menu.id) {
+                    <option [ngValue]="menu.id">{{ menu.nombre }}</option>
+                  }
+                </optgroup>
+              } @empty {
+                <option [ngValue]="0">No hay menús en el catálogo</option>
+              }
+            </select>
+          </div>
+
+          <fieldset formGroupName="acciones">
+            <legend class="etiqueta">Acciones permitidas</legend>
+            <div class="mt-1 grid grid-cols-2 gap-3">
+              @for (a of acciones; track a.valor) {
+                <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
+                  <input type="checkbox" [formControlName]="a.valor" class="h-4 w-4 rounded border-slate-300 accent-violet-600" />
+                  {{ a.texto }}
+                </label>
+              }
+            </div>
+            @if (sinAcciones) {
+              <p class="mt-1 text-xs text-rose-600">Seleccione al menos una acción.</p>
+            }
+          </fieldset>
+
+          <fieldset formGroupName="vigencia" class="border-t border-slate-100 pt-4">
+            <legend class="etiqueta">Vigencia temporal</legend>
+            <div class="mt-1 space-y-3">
+              <div>
+                <label for="fechaInicio" class="text-xs text-slate-400">Fecha inicio</label>
+                <input id="fechaInicio" type="date" formControlName="fechaInicio" class="campo" />
+              </div>
+              <div>
+                <label for="fechaFin" class="text-xs text-slate-400">Fecha fin</label>
+                <input id="fechaFin" type="date" formControlName="fechaFin" class="campo" [class.border-rose-400]="rangoInvalido" />
+              </div>
+              @if (rangoInvalido) {
+                <p class="text-xs text-rose-600">La fecha fin no puede ser anterior a la fecha de inicio.</p>
+              }
+            </div>
+          </fieldset>
+
+          <button
+            type="submit"
+            [disabled]="guardando() || usuariosActivos().length === 0 || modulosConMenus().length === 0"
+            class="w-full rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {{ guardando() ? 'Guardando...' : 'Guardar Permiso' }}
+          </button>
+        </form>
+      </section>
+
+      <!-- Matriz -->
+      <section class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+        <div class="flex items-center justify-between px-6 py-5">
+          <h3 class="text-lg font-bold text-slate-900">Matriz de Permisos Vigentes</h3>
+          <span class="text-xs text-slate-400">Evaluación en tiempo real</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-[11px] font-semibold tracking-wider text-slate-400">
+              <tr>
+                <th class="px-5 py-3">USUARIO</th>
+                <th class="px-5 py-3">MENÚ</th>
+                <th class="px-5 py-3">PERMISOS</th>
+                <th class="px-5 py-3">RANGO VIGENCIA</th>
+                <th class="px-5 py-3">ESTADO</th>
+                <th class="px-5 py-3 text-right">ACCIÓN</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @for (p of matriz(); track p.id) {
+                <tr>
+                  <td class="px-5 py-4 font-semibold text-slate-900">{{ p.usuarioNombre }}</td>
+                  <td class="px-5 py-4 text-slate-600">{{ p.menuNombre }}</td>
+                  <td class="px-5 py-4">
+                    <div class="flex max-w-56 flex-wrap gap-1">
+                      @for (a of p.acciones; track a) {
+                        <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{{ accionTexto[a] }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-5 py-4 text-slate-500">
+                    <span class="flex items-center gap-1.5 whitespace-nowrap">
+                      <app-icono [d]="iconos.calendario" class="h-4 w-4 text-slate-400" />
+                      {{ p.fechaInicio }} a {{ p.fechaFin }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-4">
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold {{ estadoUi[p.estado].clases }}">
+                      {{ estadoUi[p.estado].texto }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-4 text-right">
+                    <button type="button" (click)="pedirRevocar(p)" aria-label="Revocar permiso" title="Revocar" class="text-slate-400 transition hover:text-rose-600">
+                      <app-icono [d]="iconos.papelera" class="h-5 w-5" />
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-500">Aún no hay permisos asignados.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  }
+</div>
+
+<!-- Modal: revocar -->
+@if (porRevocar(); as p) {
+  <app-modal titulo="Revocar Permiso" (cerrar)="porRevocar.set(null)">
+    <div class="mt-4 space-y-4">
+      <p class="text-sm text-slate-600">
+        ¿Revocar el permiso de <strong>{{ p.usuarioNombre }}</strong> sobre
+        <strong>{{ p.menuNombre }}</strong>?
+      </p>
+      @if (errorRevocar()) {
+        <p role="alert" class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{{ errorRevocar() }}</p>
+      }
+      <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" (click)="porRevocar.set(null)" class="rounded-lg bg-slate-100 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200">Cancelar</button>
+        <button type="button" (click)="confirmarRevocar()" [disabled]="revocando()" class="rounded-lg bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60">
+          {{ revocando() ? 'Revocando...' : 'Revocar' }}
+        </button>
+      </div>
+    </div>
+  </app-modal>
+}
