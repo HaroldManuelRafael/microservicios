@@ -7,13 +7,15 @@ import { ICONOS } from '../../shared/ui/iconos';
 import { Modal } from '../../shared/ui/modal';
 import { PersonaFormModal } from './persona-form-modal';
 import { ESTADOS_UI, TIPOS_UI } from './persona-reglas';
-import { Persona, TipoPersona } from './persona.model';
+import { EstadoPersona, Persona, TipoDocumento, TipoPersona } from './persona.model';
 import { PersonasStore } from './personas-store';
 import { RolesStore } from './roles-store';
+import { peopleErrorMessage } from './people-api-error';
+import { PageHeader } from '../../shared/ui/page-header';
 
 @Component({
   selector: 'app-registro-central-page',
-  imports: [FormsModule, Icono, Modal, PersonaFormModal],
+  imports: [FormsModule, Icono, Modal, PersonaFormModal, PageHeader],
   templateUrl: './registro-central-page.html',
 })
 export class RegistroCentralPage {
@@ -30,20 +32,27 @@ export class RegistroCentralPage {
 
   // Filtros
   protected readonly tipo = signal<TipoPersona | ''>('');
+  protected readonly tipoDocumento = signal<TipoDocumento | ''>('');
+  protected readonly estado = signal<EstadoPersona | ''>('');
   protected readonly rol = signal('');
   protected readonly texto = signal('');
 
   protected readonly modalAbierto = signal(false);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly detalle = signal<Persona | null>(null);
 
   protected readonly filtradas = computed(() => {
     const tipo = this.tipo();
+    const tipoDocumento = this.tipoDocumento();
+    const estado = this.estado();
     const rol = this.rol();
     const texto = this.texto().trim().toLowerCase();
 
     return this.personas().filter(
       (p) =>
         (!tipo || p.tipo === tipo) &&
+        (!tipoDocumento || p.tipoDocumento === tipoDocumento) &&
+        (!estado || p.estado === estado) &&
         (!rol || p.roles.includes(rol)) &&
         (!texto ||
           [p.nombre, p.documento, p.email].some((v) => v.toLowerCase().includes(texto))),
@@ -122,9 +131,9 @@ export class RegistroCentralPage {
         this.aviso.set(`Roles de ${actualizada.nombre} actualizados.`);
         setTimeout(() => this.aviso.set(null), 5000);
       },
-      error: () => {
+      error: (err: unknown) => {
         this.guardandoRoles.set(false);
-        this.errorRoles.set('No se pudieron actualizar los roles. Intente nuevamente.');
+        this.errorRoles.set(peopleErrorMessage(err, 'No se pudieron actualizar los roles.'));
       },
     });
   }

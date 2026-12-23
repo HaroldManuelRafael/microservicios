@@ -26,10 +26,10 @@ export const DOCUMENTOS: Record<TipoDocumento, ReglaDocumento> = {
   CE: {
     etiqueta: 'Carné de Extranjería',
     etiquetaLarga: 'Carné de Extranjería (Persona Natural)',
-    patron: /^[A-Za-z0-9]{9,12}$/,
+    patron: /^[A-Za-z0-9]{6,12}$/,
     maxlength: 12,
     ejemplo: '001234567',
-    error: 'El carné de extranjería debe tener entre 9 y 12 caracteres (letras o números).',
+    error: 'El carné de extranjería debe tener entre 6 y 12 caracteres (letras o números).',
     tipoPersona: 'NATURAL',
     consultable: false,
   },

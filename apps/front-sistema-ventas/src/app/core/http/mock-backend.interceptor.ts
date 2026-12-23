@@ -148,6 +148,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   // El login se valida contra Security API incluso si los demás módulos usan mocks.
   if (url.endsWith('/seguridad/auth/login')) return next(req);
 
+  // People API está integrada: estas rutas siempre pasan al backend real.
+  if (/^\/api\/(personas|roles|atenciones|consultas)(\/|$)/.test(url)) return next(req);
+
   // ---------- Autenticación ----------
   if (method === 'POST' && url.endsWith('/auth/login')) {
     const { usuario, password } = req.body as LoginRequest;

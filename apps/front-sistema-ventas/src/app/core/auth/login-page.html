@@ -1,4 +1,4 @@
-<main class="grid min-h-screen bg-gray-50 lg:grid-cols-[1.45fr_1fr]">
+<main class="grid min-h-screen bg-slate-100 lg:grid-cols-[1.15fr_0.85fr]">
   <!-- Imagen lateral (solo en pantallas grandes) -->
   <section class="relative hidden lg:block">
     <img
@@ -6,16 +6,23 @@
       alt="Punto de venta"
       class="absolute inset-0 h-full w-full object-cover"
     />
+    <div class="absolute inset-0 bg-slate-950/45"></div>
+    <div class="absolute inset-x-0 bottom-0 p-12 text-white xl:p-20">
+      <p class="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-200">Plataforma empresarial</p>
+      <h2 class="mt-3 max-w-xl text-4xl font-semibold leading-tight">Ventas, personas y facturación en un solo sistema.</h2>
+      <p class="mt-4 max-w-lg text-sm leading-6 text-white/80">Gestiona las operaciones de SIGMA desde un espacio seguro y centralizado.</p>
+    </div>
   </section>
 
   <!-- Formulario -->
-  <section class="flex items-center justify-center px-6 py-10">
-    <div class="w-full max-w-sm">
-      <img src="/images/logo-sigma.png" alt="SIGMA" class="mx-auto h-40 w-auto" />
+  <section class="flex items-center justify-center px-5 py-10 sm:px-10">
+    <div class="w-full max-w-md rounded-2xl bg-white p-7 shadow-sm ring-1 ring-slate-200 sm:p-10">
+      <img src="/images/logo-sigma.png" alt="SIGMA" class="mx-auto h-24 w-auto" />
 
-      <h1 class="mt-2 text-center text-2xl leading-snug text-slate-800">
+      <h1 class="mt-2 text-center text-2xl font-semibold leading-snug text-slate-900">
         Sistema de ventas y<br />Facturación Electrónica
       </h1>
+      <p class="mt-2 text-center text-sm text-slate-500">Ingresa con tus credenciales corporativas</p>
 
       <form [formGroup]="form" (ngSubmit)="ingresar()" class="mt-8 space-y-5" novalidate>
         @if (error()) {
@@ -53,7 +60,7 @@
               formControlName="usuario"
               autocomplete="username"
               placeholder="Ingrese su usuario"
-              class="w-full rounded-md border border-blue-900 bg-white py-2.5 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/30"
+            class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
             />
           </div>
           @if (form.controls.usuario.touched && form.controls.usuario.hasError('required')) {
@@ -87,7 +94,7 @@
               formControlName="password"
               autocomplete="current-password"
               placeholder="Ingrese la contraseña"
-              class="w-full rounded-md border border-blue-900 bg-white py-2.5 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-900/30"
+            class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20"
             />
           </div>
           @if (form.controls.password.touched && form.controls.password.hasError('required')) {
@@ -98,7 +105,7 @@
         <button
           type="submit"
           [disabled]="cargando()"
-          class="w-full rounded-md bg-[#F26A21] py-2.5 text-sm font-medium text-white transition hover:bg-[#d95a15] disabled:cursor-not-allowed disabled:opacity-60"
+          class="w-full rounded-lg bg-[#0f4c81] py-3 text-sm font-semibold text-white transition hover:bg-[#0b3b65] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{ cargando() ? 'Validando...' : 'Ingresar' }}
         </button>

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   NavigationEnd,
@@ -61,6 +61,8 @@ export class ModuloShell {
   readonly acento = input<Acento>('azul');
 
   readonly clases = computed(() => ACENTOS[this.acento()]);
+  readonly menuMovilAbierto = signal(false);
+  readonly menuColapsado = signal(false);
 
   readonly iconos = ICONOS;
   readonly usuario = this.auth.usuario;
@@ -80,7 +82,24 @@ export class ModuloShell {
     { initialValue: '' },
   );
 
+  readonly breadcrumb = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => {
+        let ruta = this.router.routerState.snapshot.root;
+        while (ruta.firstChild) ruta = ruta.firstChild;
+        return (ruta.data['titulo'] as string) ?? this.nombre();
+      }),
+    ),
+    { initialValue: '' },
+  );
+
   cerrarSesion() {
     this.auth.logout();
+  }
+
+  alternarMenuColapsado() {
+    this.menuColapsado.update((colapsado) => !colapsado);
   }
 }

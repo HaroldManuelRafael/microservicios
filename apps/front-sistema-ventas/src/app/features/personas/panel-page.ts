@@ -1,19 +1,23 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icono } from '../../shared/ui/icono';
 import { ICONOS } from '../../shared/ui/iconos';
+import { StatCard } from '../../shared/ui/stat-card';
 import { ESTADOS_UI, TIPOS_UI } from './persona-reglas';
 import { PersonasStore } from './personas-store';
 import { RolesStore } from './roles-store';
+import { AtencionesApi } from './atenciones-api';
 
 @Component({
   selector: 'app-panel-page',
-  imports: [RouterLink, Icono],
+  imports: [RouterLink, Icono, StatCard],
   templateUrl: './panel-page.html',
 })
 export class PanelPage {
   private readonly store = inject(PersonasStore);
   private readonly rolesStore = inject(RolesStore);
+  private readonly atencionesApi = inject(AtencionesApi);
+  private readonly atenciones = signal<number | null>(null);
 
   protected readonly iconos = ICONOS;
   protected readonly cargando = this.store.cargando;
@@ -37,13 +41,40 @@ export class PanelPage {
         iconoClase: 'bg-emerald-50 text-emerald-600',
       },
       {
-        titulo: 'CLIENTES / ATENCIÓN',
+        titulo: 'PERSONAS NATURALES',
+        valor: lista.filter((p) => p.tipo === 'NATURAL').length,
+        detalle: 'Identidades registradas',
+        detalleIcono: ICONOS.usuarioCirculo,
+        detalleClase: 'text-emerald-600',
+        icono: ICONOS.usuarioCirculo,
+        iconoClase: 'bg-emerald-50 text-emerald-600',
+      },
+      {
+        titulo: 'PERSONAS JURÍDICAS',
+        valor: lista.filter((p) => p.tipo === 'JURIDICA').length,
+        detalle: 'RUC / Razón Social',
+        detalleIcono: ICONOS.edificio,
+        detalleClase: 'text-teal-600',
+        icono: ICONOS.edificio,
+        iconoClase: 'bg-teal-50 text-teal-600',
+      },
+      {
+        titulo: 'CLIENTES',
         valor: lista.filter((p) => p.roles.includes('CLIENTE')).length,
         detalle: 'Puntos de Venta/Atención',
         detalleIcono: ICONOS.chat,
         detalleClase: 'text-emerald-600',
         icono: ICONOS.usuarios,
         iconoClase: 'bg-emerald-50 text-emerald-600',
+      },
+      {
+        titulo: 'PROVEEDORES',
+        valor: lista.filter((p) => p.roles.includes('PROVEEDOR')).length,
+        detalle: 'Rol asignado en registro',
+        detalleIcono: ICONOS.edificio,
+        detalleClase: 'text-blue-600',
+        icono: ICONOS.edificio,
+        iconoClase: 'bg-blue-50 text-blue-600',
       },
       {
         titulo: 'USUARIOS SISTEMA',
@@ -55,13 +86,13 @@ export class PanelPage {
         iconoClase: 'bg-amber-50 text-amber-600',
       },
       {
-        titulo: 'EMPRESAS / JURÍDICAS',
-        valor: lista.filter((p) => p.tipo === 'JURIDICA').length,
-        detalle: 'RUC / Razón Social',
-        detalleIcono: ICONOS.edificio,
-        detalleClase: 'text-teal-600',
-        icono: ICONOS.edificio,
-        iconoClase: 'bg-teal-50 text-teal-600',
+        titulo: 'ATENCIONES REGISTRADAS',
+        valor: this.atenciones() ?? '—',
+        detalle: this.atenciones() === null ? 'API de atenciones no disponible' : 'Historial de atención',
+        detalleIcono: ICONOS.chat,
+        detalleClase: this.atenciones() === null ? 'text-slate-400' : 'text-emerald-600',
+        icono: ICONOS.chat,
+        iconoClase: 'bg-violet-50 text-violet-600',
       },
     ];
   });
@@ -105,5 +136,9 @@ export class PanelPage {
   constructor() {
     this.store.cargar();
     this.rolesStore.cargar();
+    this.atencionesApi.listar().subscribe({
+      next: (lista) => this.atenciones.set(lista.length),
+      error: () => this.atenciones.set(null),
+    });
   }
 }

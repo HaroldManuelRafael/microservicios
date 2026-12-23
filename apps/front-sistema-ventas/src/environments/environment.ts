@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://TU-GATEWAY/api',
+  apiUrl: '/api',
   useMock: false,
 };

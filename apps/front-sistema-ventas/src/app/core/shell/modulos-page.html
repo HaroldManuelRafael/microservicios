@@ -1,5 +1,6 @@
 <section>
-  <h1 class="text-center text-3xl font-extrabold text-slate-900">
+  <p class="text-center text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">Espacio de trabajo</p>
+  <h1 class="mt-2 text-center text-3xl font-semibold text-slate-900">
     Selecciona tu módulo de trabajo
   </h1>
   <p class="mt-2 text-center text-sm text-slate-500">
@@ -7,9 +8,9 @@
   </p>
 
   @if (modulos().length > 0) {
-    <div class="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+    <div class="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       @for (m of modulos(); track m.id) {
-        <article class="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
+        <article class="flex flex-col rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 transition-shadow hover:shadow-md">
           <div class="flex items-start justify-between">
             <span class="flex h-12 w-12 items-center justify-center rounded-xl {{ colores[m.color].icono }}">
               <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor">
@@ -24,7 +25,7 @@
           <p class="mt-4 text-[11px] font-bold tracking-wider {{ colores[m.color].codigo }}">
             {{ m.codigo }}
           </p>
-          <h2 class="mt-1 text-lg font-bold text-slate-900">{{ m.titulo }}</h2>
+          <h2 class="mt-1 text-lg font-semibold text-slate-900">{{ m.titulo }}</h2>
           <p class="mt-2 text-sm leading-relaxed text-slate-500">{{ m.descripcion }}</p>
 
           <div class="mt-auto pt-5">

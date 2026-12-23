@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,6 +21,8 @@ import {
 import { Persona } from './persona.model';
 import { AtencionesApi } from './atenciones-api';
 import { PersonasApi } from './personas-api';
+import { AuthStore } from '../../core/auth/auth-store';
+import { peopleErrorMessage } from './people-api-error';
 
 @Component({
   selector: 'app-atencion-cliente-page',
@@ -32,6 +33,7 @@ export class AtencionClientePage {
   private readonly fb = inject(FormBuilder);
   private readonly personasApi = inject(PersonasApi);
   private readonly atencionesApi = inject(AtencionesApi);
+  private readonly auth = inject(AuthStore);
 
   protected readonly iconos = ICONOS;
   protected readonly tipos = TIPOS_ATENCION;
@@ -43,7 +45,7 @@ export class AtencionClientePage {
   // Paso 1: la persona se busca por documento en el Registro Central
   protected readonly documento = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^[A-Za-z0-9]{8,12}$/)],
+    validators: [Validators.required, Validators.pattern(/^[A-Za-z0-9]{6,12}$/)],
   });
   protected readonly buscando = signal(false);
   protected readonly errorBusqueda = signal<string | null>(null);
@@ -124,10 +126,10 @@ export class AtencionClientePage {
         this.buscando.set(false);
         this.persona.set(p);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.buscando.set(false);
-        if (err.status === 404) this.persona.set(null);
-        else this.errorBusqueda.set('No se pudo realizar la búsqueda. Intente nuevamente.');
+        if ((err as { status?: number }).status === 404) this.persona.set(null);
+        else this.errorBusqueda.set(peopleErrorMessage(err, 'No se pudo realizar la búsqueda.'));
       },
     });
   }
@@ -154,6 +156,11 @@ export class AtencionClientePage {
     }
 
     const v = this.form.getRawValue();
+    const operador = this.auth.usuario()?.usuario?.trim();
+    if (!operador) {
+      this.error.set('La sesión no contiene un usuario autenticado válido. Vuelva a iniciar sesión.');
+      return;
+    }
 
     this.error.set(null);
     this.aviso.set(null);
@@ -167,7 +174,7 @@ export class AtencionClientePage {
         referencia: v.referencia.trim() || undefined,
         monto: v.monto ?? undefined,
         detalle: v.detalle.trim() || undefined,
-      })
+      }, operador)
       .subscribe({
         next: (creada) => {
           this.guardando.set(false);
@@ -176,9 +183,9 @@ export class AtencionClientePage {
           this.aviso.set(`Atención registrada para ${creada.nombre}.`);
           setTimeout(() => this.aviso.set(null), 5000);
         },
-        error: (err: HttpErrorResponse) => {
+        error: (err: unknown) => {
           this.guardando.set(false);
-          this.error.set(err.error?.message ?? 'No se pudo registrar la atención. Intente nuevamente.');
+          this.error.set(peopleErrorMessage(err, 'No se pudo registrar la atención.'));
         },
       });
   }

@@ -49,6 +49,14 @@
           }
         </p>
       }
+      <button type="button" (click)="consultarDocumento()" [disabled]="consultando() || form.controls.documento.invalid" class="mt-2 rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-50">
+        {{ consultando() ? 'Consultando padrón...' : 'Consultar RENIEC / SUNAT (si está disponible)' }}
+      </button>
+    </div>
+
+    <div>
+      <label for="direccion" class="etiqueta">Dirección (opcional)</label>
+      <input id="direccion" type="text" formControlName="direccion" autocomplete="street-address" maxlength="200" class="campo" placeholder="Dirección fiscal o de contacto" />
     </div>
 
     <!-- Persona natural: nombres y apellidos -->

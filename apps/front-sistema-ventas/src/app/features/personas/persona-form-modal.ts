@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,6 +5,8 @@ import { Modal } from '../../shared/ui/modal';
 import { DOCUMENTOS, DOCUMENTOS_POR_TIPO, reglasDocumento } from './persona-reglas';
 import { NuevaPersona, Persona, TipoDocumento, TipoPersona } from './persona.model';
 import { PersonasStore } from './personas-store';
+import { PersonasApi } from './personas-api';
+import { peopleErrorMessage } from './people-api-error';
 import { RolesStore } from './roles-store';
 
 @Component({
@@ -16,6 +17,7 @@ import { RolesStore } from './roles-store';
 export class PersonaFormModal implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(PersonasStore);
+  private readonly api = inject(PersonasApi);
   protected readonly rolesStore = inject(RolesStore);
 
   // Opcionales: precargan el documento y marcan el rol "Usuario Sistema"
@@ -26,6 +28,7 @@ export class PersonaFormModal implements OnInit {
   readonly guardada = output<Persona>();
 
   protected readonly guardando = signal(false);
+  protected readonly consultando = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -40,6 +43,7 @@ export class PersonaFormModal implements OnInit {
     razonSocial: ['', [Validators.maxLength(150)]],
     email: ['', [Validators.email]],
     telefono: ['', [Validators.pattern(/^[0-9\-\s]{7,15}$/)]],
+    direccion: ['', [Validators.maxLength(200)]],
   });
 
   // Roles elegidos (las opciones salen del catálogo de roles)
@@ -136,6 +140,28 @@ export class PersonaFormModal implements OnInit {
     this.sinRol.set(false);
   }
 
+  protected consultarDocumento() {
+    const documento = this.form.controls.documento;
+    if (documento.invalid) {
+      documento.markAsTouched();
+      return;
+    }
+    this.consultando.set(true);
+    this.error.set(null);
+    this.api.consultarDocumento(this.tipoDocumento(), documento.value.trim().toUpperCase()).subscribe({
+      next: (datos) => {
+        this.consultando.set(false);
+        if (this.tipo() === 'NATURAL') this.form.controls.nombres.setValue(datos.nombre);
+        else this.form.controls.razonSocial.setValue(datos.nombre);
+        if (datos.direccion) this.form.controls.direccion.setValue(datos.direccion);
+      },
+      error: (err: unknown) => {
+        this.consultando.set(false);
+        this.error.set(peopleErrorMessage(err, 'No se pudo consultar el documento.'));
+      },
+    });
+  }
+
   protected guardar() {
     if (this.seleccion().length === 0) this.sinRol.set(true);
 
@@ -161,6 +187,7 @@ export class PersonaFormModal implements OnInit {
       ...(natural ? { nombres, apellidoPaterno, apellidoMaterno } : {}),
       email: v.email.trim().toLowerCase(),
       telefono: v.telefono.trim(),
+      direccion: v.direccion.trim(),
       roles: this.seleccion(),
     };
 
@@ -172,13 +199,9 @@ export class PersonaFormModal implements OnInit {
         this.guardando.set(false);
         this.guardada.emit(creada);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.guardando.set(false);
-        this.error.set(
-          err.status === 409
-            ? (err.error?.message ?? 'Ya existe una persona con ese documento.')
-            : 'No se pudo guardar. Intente nuevamente.',
-        );
+        this.error.set(peopleErrorMessage(err, 'No se pudo guardar la persona.'));
       },
     });
   }

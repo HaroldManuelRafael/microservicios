@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Icono } from '../../shared/ui/icono';
@@ -8,6 +7,7 @@ import { ColorRol, RolCatalogo } from './rol.model';
 import { COLORES_ROL, codigoDesdeNombre } from './roles-reglas';
 import { PersonasStore } from './personas-store';
 import { RolesStore } from './roles-store';
+import { peopleErrorMessage } from './people-api-error';
 
 @Component({
   selector: 'app-roles-page',
@@ -132,9 +132,9 @@ export class RolesPage {
         this.modalAbierto.set(false);
         this.mostrarAviso(actual ? `Rol "${r.nombre}" actualizado.` : `Rol "${r.nombre}" creado.`);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.guardando.set(false);
-        this.errorForm.set(err.error?.message ?? 'No se pudo guardar el rol. Intente nuevamente.');
+        this.errorForm.set(peopleErrorMessage(err, 'No se pudo guardar el rol.'));
       },
     });
   }
@@ -157,9 +157,9 @@ export class RolesPage {
         this.porEliminar.set(null);
         this.mostrarAviso(`Rol "${r.nombre}" eliminado.`);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.eliminando.set(false);
-        this.errorEliminar.set(err.error?.message ?? 'No se pudo eliminar el rol.');
+        this.errorEliminar.set(peopleErrorMessage(err, 'No se pudo eliminar el rol.'));
       },
     });
   }
